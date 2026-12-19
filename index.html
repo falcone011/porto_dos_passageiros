@@ -67,11 +67,15 @@ function processQueues(dt){
  waitingQueue.forEach((p,i)=>{const x=285+(i%5)*30,y=305+Math.floor(i/5)*17;if(p.queueSlot!==i||!p.target){p.queueSlot=i;sendTo(p,x,y,'waitingQueue');}});
  for(const p of waitingQueue){let freeSeat=-1;for(let i=0;i<chairCount();i++){if(!occupiedSeats.has(i)){freeSeat=i;break;}}if(freeSeat<0)break;occupiedSeats.add(freeSeat);delete p.queueSlot;p.seatIndex=freeSeat;const pos=seatPosition(freeSeat);sendTo(p,pos.x,pos.y,'toWaiting');}
  passengers.filter(p=>p.stage==='waiting').forEach(p=>{p.waitTimer=(p.waitTimer||0)+dt;});
- const vw=staffCount(areas[2]),vb=passengers.filter(p=>['validateApproach','validateProcessing'].includes(p.stage)).length;
+ const validateWorkers=staffCount(areas[2]);
  passengers.filter(p=>p.stage==='waiting'&&!p.leaving&&(p.waitTimer||0)>=3).sort((a,b)=>a.id-b.id).slice(0,Math.max(0,2+areas[2].level)).forEach(p=>{p.leaving=true;p.seatIndex=null;sendTo(p,550,300,'validateQueue');});
- const vq=passengers.filter(p=>p.stage==='validateQueue');vq.slice(0,Math.max(0,vw-vb)).forEach((p,i)=>sendTo(p,585+(i%vw)*25,220,'validateApproach'));
+ const validateActive=passengers.filter(p=>['validateApproach','validateProcessing'].includes(p.stage));
+ const validateBusy=new Set(validateActive.map(p=>p.validateWorker).filter(Number.isInteger));
+ const validateQueue=passengers.filter(p=>p.stage==='validateQueue').sort((a,b)=>a.id-b.id);
+ validateQueue.forEach((p,i)=>{const x=525+(i%4)*35,y=290+Math.floor(i/4)*18;if(!p.target||p.queueSlot!==i){p.queueSlot=i;sendTo(p,x,y,'validateQueue');}});
+ for(let w=0;w<validateWorkers;w++){if(validateBusy.has(w))continue;const p=validateQueue.shift();if(!p)break;p.validateWorker=w;delete p.queueSlot;sendTo(p,585+w*25,220,'validateApproach');validateBusy.add(w);}
  passengers.filter(p=>p.stage==='validateApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='validateProcessing';p.serviceTime=0;});
- passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=2.0){p.serviceTime=0;p.validated=true;sendTo(p,810+Math.random()*35,240+Math.random()*35,'toShip');}});
+ passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=2.0){p.serviceTime=0;p.validated=true;delete p.validateWorker;sendTo(p,810+Math.random()*35,240+Math.random()*35,'toShip');}});
  passengers.filter(p=>p.stage==='toShip'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='readyBoard';});
  const available=Math.max(0,shipCapacity()-onboard.length);
  passengers.filter(p=>p.stage==='readyBoard').slice(0,Math.min(available,2+areas[3].level)).forEach(p=>{passengers=passengers.filter(q=>q.id!==p.id);p.stage='onboard';onboard.push(p);});
