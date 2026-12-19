@@ -72,7 +72,7 @@ function processQueues(dt){
  passengers.filter(p=>p.stage==='toWaiting'&&nearTarget(p)).forEach(p=>{
    p.target=null;
    const occupied=passengers.filter(q=>['waiting','seating'].includes(q.stage)).length;
-   if(occupied<chairCount()){p.stage='waiting';p.seatIndex=occupied;}
+   if(occupied<chairCount()){p.stage='waiting';p.seatIndex=occupied;p.waitTimer=0;}
    else{p.stage='waitingQueue';p.target=null;}
  });
  const seated=passengers.filter(p=>p.stage==='waiting').length;
@@ -80,11 +80,12 @@ function processQueues(dt){
  passengers.filter(p=>p.stage==='waitingQueue').slice(0,freeSeats).forEach((p,i)=>{
    const index=seated+i;const pos=seatPosition(index);p.seatIndex=index;sendTo(p,pos.x,pos.y,'seating');
  });
- passengers.filter(p=>p.stage==='seating'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='waiting';});
+ passengers.filter(p=>p.stage==='seating'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='waiting';p.waitTimer=0;});
+ passengers.filter(p=>p.stage==='waiting').forEach(p=>{p.waitTimer=(p.waitTimer||0)+dt;});
  // Validação: cada atendente processa um passageiro por vez.
  const validationWorkers=staffCount(areas[2]);
  const validationBusy=passengers.filter(p=>['validateApproach','validateProcessing'].includes(p.stage)).length;
- passengers.filter(p=>p.stage==='waiting'&&!p.leaving)
+ passengers.filter(p=>p.stage==='waiting'&&!p.leaving&&(p.waitTimer||0)>=3)
    .slice(0,Math.max(0,2+areas[2].level))
    .forEach((p,i)=>{p.leaving=true;sendTo(p,550+(i%validationWorkers)*25,300,'validateQueue');});
  const validationQueue=passengers.filter(p=>p.stage==='validateQueue');
