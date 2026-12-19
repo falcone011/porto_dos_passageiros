@@ -52,44 +52,30 @@ function move(p,x,y,stage){p.target={x,y};p.stage=stage;}
 function nearTarget(p){return p.target&&Math.hypot(p.x-p.target.x,p.y-p.target.y)<3;}
 function sendTo(p,x,y,stage){move(p,x,y,stage);}
 function seatPosition(index){return {x:312+(index%3)*58,y:137+Math.floor(index/3)*55};}
-function processTicketBooth(dt){
- // Cada atendente possui um único espaço de atendimento.
+function processQueues(dt){
  const workers=staffCount(areas[0]);
  const active=passengers.filter(p=>['ticketApproach','ticketProcessing'].includes(p.stage));
- const occupiedWorkers=new Set(active.map(p=>p.ticketWorker).filter(n=>Number.isInteger(n)));
- // Organiza todos os que ainda aguardam em uma fila visível.
+ const busy=new Set(active.map(p=>p.ticketWorker).filter(Number.isInteger));
  const queue=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
- queue.forEach((p,index)=>{
-   const qx=43+(index%2)*23;
-   const qy=292+Math.floor(index/2)*19;
-   if(!p.target || p.queueSlot!==index){p.queueSlot=index;move(p,qx,qy,'ticketQueue');}
- });
- // Só chama o próximo da fila quando existir um atendente livre.
- for(let worker=0;worker<workers;worker++){
-   if(occupiedWorkers.has(worker))continue;
-   const next=queue.shift();
-   if(!next)break;
-   next.ticketWorker=worker;
-   const serviceX=95+worker*30;
-   sendTo(next,serviceX,220,'ticketApproach');
-   occupiedWorkers.add(worker);
- }
- // A venda começa somente quando o passageiro chega ao balcão.
- passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{
-   p.target=null;p.stage='ticketProcessing';p.serviceTime=0;
- });
- passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{
-   p.serviceTime=(p.serviceTime||0)+dt;
-   if(p.serviceTime>=1.5){
-     money+=15;ticketsSold++;
-     p.serviceTime=0;delete p.ticketWorker;
-     const position=seatPosition(passengers.filter(q=>['waiting','seating','toWaiting'].includes(q.stage)).length);
-     sendTo(p,position.x,position.y,'toWaiting');
-   }
- });
+ queue.forEach((p,i)=>{const x=42+(i%3)*25,y=292+Math.floor(i/3)*19;if(!p.target||p.queueSlot!==i){p.queueSlot=i;sendTo(p,x,y,'ticketQueue');}});
+ for(let w=0;w<workers;w++){if(busy.has(w))continue;const p=queue.shift();if(!p)break;p.ticketWorker=w;delete p.queueSlot;sendTo(p,95+w*25,220,'ticketApproach');busy.add(w);}
+ passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketProcessing';p.serviceTime=0;});
+ passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=1.5){p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;const pos=seatPosition(passengers.filter(q=>['waiting','seating','toWaiting'].includes(q.stage)).length);sendTo(p,pos.x,pos.y,'toWaiting');}});
+ passengers.filter(p=>p.stage==='toWaiting'&&nearTarget(p)).forEach(p=>{p.target=null;const occupied=passengers.filter(q=>['waiting','seating'].includes(q.stage)).length;if(occupied<chairCount()){p.stage='waiting';p.seatIndex=occupied;p.waitTimer=0;}else{p.stage='waitingQueue';p.target=null;}});
+ const seated=passengers.filter(p=>p.stage==='waiting').length;let free=Math.max(0,chairCount()-seated-passengers.filter(p=>p.stage==='seating').length);
+ passengers.filter(p=>p.stage==='waitingQueue').slice(0,free).forEach((p,i)=>{const index=seated+i,pos=seatPosition(index);p.seatIndex=index;sendTo(p,pos.x,pos.y,'seating');});
+ passengers.filter(p=>p.stage==='seating'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='waiting';p.waitTimer=0;});
+ passengers.filter(p=>p.stage==='waiting').forEach(p=>{p.waitTimer=(p.waitTimer||0)+dt;});
+ const vw=staffCount(areas[2]),vb=passengers.filter(p=>['validateApproach','validateProcessing'].includes(p.stage)).length;
+ passengers.filter(p=>p.stage==='waiting'&&!p.leaving&&(p.waitTimer||0)>=3).slice(0,Math.max(0,2+areas[2].level)).forEach(p=>{p.leaving=true;sendTo(p,550,300,'validateQueue');});
+ const vq=passengers.filter(p=>p.stage==='validateQueue');vq.slice(0,Math.max(0,vw-vb)).forEach((p,i)=>sendTo(p,585+(i%vw)*25,220,'validateApproach'));
+ passengers.filter(p=>p.stage==='validateApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='validateProcessing';p.serviceTime=0;});
+ passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=1.8){p.serviceTime=0;p.validated=true;sendTo(p,810+Math.random()*35,240+Math.random()*35,'toShip');}});
+ passengers.filter(p=>p.stage==='toShip'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='readyBoard';});
+ const available=Math.max(0,shipCapacity()-onboard.length);
+ passengers.filter(p=>p.stage==='readyBoard').slice(0,Math.min(available,2+areas[3].level)).forEach(p=>{passengers=passengers.filter(q=>q.id!==p.id);p.stage='onboard';onboard.push(p);});
+ if(onboard.length>=shipCapacity())departShip();
 }
-function processQueues(dt){
- processTicketBooth(dt);
 function departShip(){if(!onboard.length)return;let count=onboard.length;transported+=count;onboard=[];trip++;log(`O navio partiu com ${count} passageiros! A viagem ${trip} já está recebendo novos passageiros.`);}
 function update(dt){processQueues(dt);passengers.forEach(p=>{if(p.target){let dx=p.target.x-p.x,dy=p.target.y-p.y,d=Math.hypot(dx,dy),step=95*dt;if(d<=step){p.x=p.target.x;p.y=p.target.y;}else{p.x+=dx/d*step;p.y+=dy/d*step;}}});}
 function svgEl(tag,attrs){let e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;}
@@ -97,7 +83,7 @@ let lastUpgradeRender='';
 function renderUpgrades(){
  const signature=money+'|'+areas.map(a=>a.level+':'+a.cost).join('|');
  if(signature===lastUpgradeRender)return;lastUpgradeRender=signature;
- renderUpgrades();
+ $('upgrades').innerHTML=areas.map(a=>{const detail=a.id==='ticket'?staffCount(a)+' atendente(s)':a.id==='chairs'?chairCount()+' cadeiras':a.id==='validate'?staffCount(a)+' atendente(s)':shipCapacity()+' lugares';return '<div class="upgrade"><div class="upgrade-top"><h3>'+a.name+'</h3><span class="muted">Nível '+(a.level+1)+'</span></div><p>'+a.desc+'<br><b>'+detail+'</b></p><button data-up="'+a.id+'" '+(money<a.cost?'disabled':'')+'><span>Melhorar</span><span>🪙 R$ '+a.cost+'</span></button></div>';}).join('');
 }
 function draw(){
  $('money').textContent=money;$('day').textContent='Viagem '+trip;$('waiting').textContent=passengers.length;$('onboard').textContent=onboard.length;$('total').textContent=transported;$('income').textContent='R$ '+(ticketsSold*15);
@@ -105,7 +91,7 @@ function draw(){
  const chairs=$('chairs');chairs.replaceChildren();let count=chairCount();for(let i=0;i<count;i++){let x=295+(i%3)*58,y=125+Math.floor(i/3)*55;chairs.appendChild(svgEl('rect',{x,y,width:34,height:25,rx:5,class:'chair'}));chairs.appendChild(svgEl('rect',{x:x+4,y:y+21,width:5,height:8,fill:'#a8c3d1'}));chairs.appendChild(svgEl('rect',{x:x+25,y:y+21,width:5,height:8,fill:'#a8c3d1'}));}
  for(const [id,area,x] of [['ticketStaff',areas[0],80],['validateStaff',areas[2],570]]){const g=$(id);g.replaceChildren();for(let i=0;i<staffCount(area);i++){let cx=x+(i%5)*27,cy=125+Math.floor(i/5)*25;g.appendChild(svgEl('circle',{cx,cy,r:9,fill:colors[(i+1)%colors.length],class:'staff'}));}}
  const pg=$('passengers');pg.replaceChildren();passengers.forEach(p=>{pg.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:8,fill:p.color,class:'person'}));});onboard.forEach((p,i)=>{let x=820+(i%4)*28,y=205+Math.floor(i/4)*24;pg.appendChild(svgEl('circle',{cx:x,cy:y,r:8,fill:p.color,class:'person'}));});
- $('upgrades').innerHTML=areas.map(a=>{let detail=a.id==='ticket'?staffCount(a)+' atendente(s)':a.id==='chairs'?chairCount()+' cadeiras':a.id==='validate'?staffCount(a)+' atendente(s)':shipCapacity()+' lugares';return `<div class="upgrade"><div class="upgrade-top"><h3>${a.name}</h3><span class="muted">Nível ${a.level+1}</span></div><p>${a.desc}<br><b>${detail}</b></p><button data-up="${a.id}" ${money<a.cost?'disabled':''}><span>Melhorar</span><span>🪙 R$ ${a.cost}</span></button></div>`;}).join('');
+ renderUpgrades();
 }
 $('upgrades').addEventListener('click',e=>{let b=e.target.closest('button[data-up]');if(!b)return;let a=areas.find(x=>x.id===b.dataset.up);if(!a||money<a.cost)return;money-=a.cost;a.level++;a.cost=Math.round(a.cost*1.58);log(`${a.name} melhorada! ${a.id==='ship'?'O navio agora comporta '+shipCapacity()+' passageiros.':'A capacidade do setor aumentou.'}`);lastUpgradeRender='';draw();});
 addPassenger();let last=performance.now();let spawn=0;
