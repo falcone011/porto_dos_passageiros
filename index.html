@@ -95,5 +95,5 @@ function draw(){
 }
 $('upgrades').addEventListener('click',e=>{let b=e.target.closest('button[data-up]');if(!b)return;let a=areas.find(x=>x.id===b.dataset.up);if(!a||money<a.cost)return;money-=a.cost;a.level++;a.cost=Math.round(a.cost*1.58);log(`${a.name} melhorada! ${a.id==='ship'?'O navio agora comporta '+shipCapacity()+' passageiros.':'A capacidade do setor aumentou.'}`);lastUpgradeRender='';draw();});
 addPassenger();let last=performance.now();let spawn=0;
-function loop(now){let dt=Math.min((now-last)/1000,.05);last=now;spawn+=dt;if(spawn>=3.4){spawn=0;addPassenger();}update(dt);draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+function loop(now){let dt=Math.min((now-last)/1000,.05);last=now;spawn+=dt;if(spawn>=1.0){spawn=0;addPassenger();}update(dt);draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 </script></body></html>
