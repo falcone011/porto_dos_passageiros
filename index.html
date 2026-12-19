@@ -60,14 +60,15 @@ function processQueues(dt){
  queue.forEach((p,i)=>{const x=42+(i%3)*25,y=292+Math.floor(i/3)*19;if(!p.target||p.queueSlot!==i){p.queueSlot=i;sendTo(p,x,y,'ticketQueue');}});
  for(let w=0;w<workers;w++){if(busy.has(w))continue;const p=queue.shift();if(!p)break;p.ticketWorker=w;delete p.queueSlot;sendTo(p,95+w*25,220,'ticketApproach');busy.add(w);}
  passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketProcessing';p.serviceTime=0;});
- passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=1.5){p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;const pos=seatPosition(passengers.filter(q=>['waiting','seating','toWaiting'].includes(q.stage)).length);sendTo(p,pos.x,pos.y,'toWaiting');}});
- passengers.filter(p=>p.stage==='toWaiting'&&nearTarget(p)).forEach(p=>{p.target=null;const occupied=passengers.filter(q=>['waiting','seating'].includes(q.stage)).length;if(occupied<chairCount()){p.stage='waiting';p.seatIndex=occupied;p.waitTimer=0;}else{p.stage='waitingQueue';p.target=null;}});
- const seated=passengers.filter(p=>p.stage==='waiting').length;let free=Math.max(0,chairCount()-seated-passengers.filter(p=>p.stage==='seating').length);
- passengers.filter(p=>p.stage==='waitingQueue').slice(0,free).forEach((p,i)=>{const index=seated+i,pos=seatPosition(index);p.seatIndex=index;sendTo(p,pos.x,pos.y,'seating');});
- passengers.filter(p=>p.stage==='seating'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='waiting';p.waitTimer=0;});
+ passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=1.5){p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;p.seatIndex=null;sendTo(p,285,305,'waitingQueue');}});
+ passengers.filter(p=>p.stage==='toWaiting'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='waiting';p.waitTimer=0;});
+ const occupiedSeats=new Set(passengers.filter(p=>['toWaiting','waiting'].includes(p.stage)&&Number.isInteger(p.seatIndex)).map(p=>p.seatIndex));
+ const waitingQueue=passengers.filter(p=>p.stage==='waitingQueue').sort((a,b)=>a.id-b.id);
+ waitingQueue.forEach((p,i)=>{const x=285+(i%5)*30,y=305+Math.floor(i/5)*17;if(p.queueSlot!==i||!p.target){p.queueSlot=i;sendTo(p,x,y,'waitingQueue');}});
+ for(const p of waitingQueue){let freeSeat=-1;for(let i=0;i<chairCount();i++){if(!occupiedSeats.has(i)){freeSeat=i;break;}}if(freeSeat<0)break;occupiedSeats.add(freeSeat);delete p.queueSlot;p.seatIndex=freeSeat;const pos=seatPosition(freeSeat);sendTo(p,pos.x,pos.y,'toWaiting');}
  passengers.filter(p=>p.stage==='waiting').forEach(p=>{p.waitTimer=(p.waitTimer||0)+dt;});
  const vw=staffCount(areas[2]),vb=passengers.filter(p=>['validateApproach','validateProcessing'].includes(p.stage)).length;
- passengers.filter(p=>p.stage==='waiting'&&!p.leaving&&(p.waitTimer||0)>=3).slice(0,Math.max(0,2+areas[2].level)).forEach(p=>{p.leaving=true;sendTo(p,550,300,'validateQueue');});
+ passengers.filter(p=>p.stage==='waiting'&&!p.leaving&&(p.waitTimer||0)>=3).sort((a,b)=>a.id-b.id).slice(0,Math.max(0,2+areas[2].level)).forEach(p=>{p.leaving=true;p.seatIndex=null;sendTo(p,550,300,'validateQueue');});
  const vq=passengers.filter(p=>p.stage==='validateQueue');vq.slice(0,Math.max(0,vw-vb)).forEach((p,i)=>sendTo(p,585+(i%vw)*25,220,'validateApproach'));
  passengers.filter(p=>p.stage==='validateApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='validateProcessing';p.serviceTime=0;});
  passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=2.0){p.serviceTime=0;p.validated=true;sendTo(p,810+Math.random()*35,240+Math.random()*35,'toShip');}});
