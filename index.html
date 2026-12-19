@@ -70,7 +70,7 @@ function processQueues(dt){
  passengers.filter(p=>p.stage==='waiting'&&!p.leaving&&(p.waitTimer||0)>=3).slice(0,Math.max(0,2+areas[2].level)).forEach(p=>{p.leaving=true;sendTo(p,550,300,'validateQueue');});
  const vq=passengers.filter(p=>p.stage==='validateQueue');vq.slice(0,Math.max(0,vw-vb)).forEach((p,i)=>sendTo(p,585+(i%vw)*25,220,'validateApproach'));
  passengers.filter(p=>p.stage==='validateApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='validateProcessing';p.serviceTime=0;});
- passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=1.8){p.serviceTime=0;p.validated=true;sendTo(p,810+Math.random()*35,240+Math.random()*35,'toShip');}});
+ passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime=(p.serviceTime||0)+dt;if(p.serviceTime>=2.0){p.serviceTime=0;p.validated=true;sendTo(p,810+Math.random()*35,240+Math.random()*35,'toShip');}});
  passengers.filter(p=>p.stage==='toShip'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='readyBoard';});
  const available=Math.max(0,shipCapacity()-onboard.length);
  passengers.filter(p=>p.stage==='readyBoard').slice(0,Math.min(available,2+areas[3].level)).forEach(p=>{passengers=passengers.filter(q=>q.id!==p.id);p.stage='onboard';onboard.push(p);});
