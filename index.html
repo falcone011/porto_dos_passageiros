@@ -57,7 +57,8 @@ function processQueues(dt){
  // Passageiros entram na fila interna somente quando uma das cinco posições está livre.
  const ticketQueue=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  const street=passengers.filter(p=>p.stage==='streetQueue').sort((a,b)=>a.id-b.id);
- while(ticketQueue.length<5&&street.length){const p=street.shift();p.queueSlot=ticketQueue.length;sendTo(p,65+(p.queueSlot%5)*38,455,'ticketQueue');ticketQueue.push(p);}
+ street.forEach((p,i)=>{const x=38+(i%10)*100,y=532+Math.floor(i/10)*23;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
+ while(ticketQueue.length<5&&street.length){const p=street.shift();p.queueSlot=ticketQueue.length;delete p.streetSlot;sendTo(p,65+(p.queueSlot%5)*38,455,'ticketQueue');ticketQueue.push(p);}
  // Organiza a fila interna por ordem de chegada.
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  line.forEach((p,i)=>{if(p.queueSlot!==i||!p.target){p.queueSlot=i;sendTo(p,65+i*38,455,'ticketQueue');}});
