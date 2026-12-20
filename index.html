@@ -22,7 +22,7 @@ main{max-width:1260px;margin:22px auto;padding:0 16px;display:grid;grid-template
 <path d="M0 190Q200 184 400 190T800 190T1200 188" fill="none" stroke="#b6dbe2" stroke-width="5"/><rect x="0" y="195" width="1200" height="410" fill="#c8b995"/><rect x="0" y="195" width="1200" height="410" fill="url(#pavement)"/>
 <text x="28" y="38" class="area-title">MAR</text><text x="28" y="220" class="small-label">CAIS / PORTO</text>
 <g id="boats"></g>
-<rect x="35" y="265" width="300" height="310" rx="16" fill="#1b3448" stroke="#6c8799" stroke-width="2"/><text x="58" y="300" class="area-title">Bilheteria</text><text x="58" y="324" class="area-sub">Atendimento e compra</text><rect x="85" y="385" width="200" height="62" rx="8" class="counter"/><rect x="92" y="379" width="186" height="12" rx="5" class="counter-top"/><text x="185" y="422" text-anchor="middle" class="label">BALCÃO</text><g id="ticketStaff"></g><text x="58" y="490" class="small-label" id="ticketLevelLabel">1 atendente</text><text x="58" y="535" class="small-label">Fila interna: máximo 5</text>
+<rect x="35" y="245" width="575" height="350" rx="16" fill="#1b3448" stroke="#6c8799" stroke-width="2"/><rect x="55" y="260" width="535" height="92" rx="10" class="counter"/><rect x="63" y="254" width="519" height="13" rx="6" class="counter-top"/><text x="322" y="315" text-anchor="middle" class="area-title">BALCÃO</text><g id="ticketStaff"></g><text x="58" y="385" class="area-sub">FILA DA BILHETERIA — ATÉ 5 PESSOAS</text><rect x="95" y="405" width="490" height="105" rx="10" fill="#142638" stroke="#6c8799" stroke-width="2"/><path d="M110 458H565" stroke="#8ba5b8" stroke-width="2" stroke-dasharray="9 9" opacity=".6"/><text x="58" y="565" class="small-label" id="ticketLevelLabel">1 atendente</text><text x="58" y="585" class="small-label">PORTA DE ENTRADA</text><path d="M75 600V548Q75 520 98 520Q121 520 121 548V600" fill="#243c50" stroke="#b7cbd8" stroke-width="4"/><rect x="89" y="558" width="8" height="8" fill="#e7c47d"/>
 <rect x="650" y="225" width="500" height="145" rx="16" fill="#1b3448" stroke="#6c8799" stroke-width="2"/><text x="675" y="258" class="area-title">Validação</text><text x="675" y="282" class="area-sub">Um passageiro por vez • sem fila</text><rect x="820" y="295" width="165" height="48" rx="8" class="counter"/><rect x="827" y="289" width="151" height="11" rx="5" class="counter-top"/><text x="902" y="325" text-anchor="middle" class="label">CONTROLE</text><circle cx="902" cy="273" r="10" fill="#70c4e8" class="staff"/>
 <rect x="650" y="395" width="500" height="195" rx="16" fill="#1b3448" stroke="#6c8799" stroke-width="2"/><text x="675" y="430" class="area-title">Sala de espera</text><text x="675" y="454" class="area-sub">Cada passageiro ocupa uma cadeira</text><g id="chairs"></g><text x="675" y="570" class="small-label" id="chairLabel">3 cadeiras</text>
 <rect x="0" y="610" width="1200" height="150" class="road"/><path d="M0 685H1200" class="road-line"/><text x="25" y="642" class="area-title">RUA — FILA PARA ENTRAR NO PORTO</text><text x="25" y="740" class="small-label" id="streetLabel">Aguardando entrada</text>
@@ -58,10 +58,10 @@ function processQueues(dt){
  const ticketQueue=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  const street=passengers.filter(p=>p.stage==='streetQueue').sort((a,b)=>a.id-b.id);
  street.forEach((p,i)=>{const x=38+(i%11)*105,y=660+Math.floor(i/11)*24;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
- while(ticketQueue.length<5&&street.length){const p=street.shift();p.queueSlot=ticketQueue.length;delete p.streetSlot;sendTo(p,65+(p.queueSlot%5)*48,560,'ticketQueue');ticketQueue.push(p);}
+ while(ticketQueue.length<5&&street.length){const p=street.shift();p.queueSlot=ticketQueue.length;delete p.streetSlot;sendTo(p,500-p.queueSlot*80,455,'ticketQueue');ticketQueue.push(p);}
  // Organiza a fila interna por ordem de chegada.
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
- line.forEach((p,i)=>{if(p.queueSlot!==i||!p.target){p.queueSlot=i;sendTo(p,65+i*38,455,'ticketQueue');}});
+ line.forEach((p,i)=>{if(p.queueSlot!==i||!p.target){p.queueSlot=i;sendTo(p,500-i*80,455,'ticketQueue');}});
  // Bilheteria: só chama passageiro se houver atendente livre e cadeira para reservar.
  const activeTicket=passengers.filter(p=>['ticketApproach','ticketProcessing'].includes(p.stage));
  const busyTicket=new Set(activeTicket.map(p=>p.ticketWorker).filter(Number.isInteger));
@@ -72,7 +72,7 @@ function processQueues(dt){
   if(free<0)break;
   const p=line.shift();if(!p)break;
   p.ticketWorker=w;p.seatIndex=free;seats.add(free);delete p.queueSlot;
-  sendTo(p,135+w*55,475,'ticketApproach');busyTicket.add(w);
+  sendTo(p,145+w*65,370,'ticketApproach');busyTicket.add(w);
  }
  passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketProcessing';p.serviceTime=0;});
  passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=1.5){p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;const pos=seatPosition(p.seatIndex);sendTo(p,pos.x,pos.y,'toChair');}});
@@ -109,7 +109,7 @@ function draw(){
  $('money').textContent=money;$('day').textContent='Viagem '+trip;$('waiting').textContent=passengers.length;$('onboard').textContent=onboard;$('total').textContent=transported;$('income').textContent='R$ '+(ticketsSold*15);
  $('ticketLevelLabel').textContent=staffCount()+' atendente(s)';$('chairLabel').textContent=chairCount()+' cadeiras';$('streetLabel').textContent=passengers.filter(p=>p.stage==='streetQueue').length+' pessoa(s) aguardando na rua';
  const chairs=$('chairs');chairs.replaceChildren();for(let i=0;i<chairCount();i++){const pos=seatPosition(i);chairs.appendChild(svgEl('rect',{x:pos.x-15,y:pos.y-12,width:30,height:24,rx:5,class:'chair'}));chairs.appendChild(svgEl('rect',{x:pos.x-11,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));chairs.appendChild(svgEl('rect',{x:pos.x+6,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));}
- const staff=$('ticketStaff');staff.replaceChildren();for(let i=0;i<staffCount();i++)staff.appendChild(svgEl('circle',{cx:135+i*55,cy:360,r:9,fill:'#70c4e8',class:'staff'}));
+ const staff=$('ticketStaff');staff.replaceChildren();for(let i=0;i<staffCount();i++)staff.appendChild(svgEl('circle',{cx:145+i*65,cy:365,r:9,fill:'#70c4e8',class:'staff'}));
  const boatGroup=$('boats');boatGroup.replaceChildren();boats.forEach((b,i)=>{if(b.departing)return;const x=230+i*155,y=75;const g=svgEl('g',{});g.appendChild(svgEl('path',{d:'M'+x+' '+y+' q48 -20 96 0 l-12 48 q-36 24 -72 0Z',class:'boat-hull'}));g.appendChild(svgEl('rect',{x:x+30,y:y-8,width:38,height:28,rx:5,class:'boat-deck'}));g.appendChild(svgEl('text',{x:x+48,y:y+13,'text-anchor':'middle',fill:'#20384a','font-size':12,'font-weight':700}));g.lastChild.textContent=b.passengers.length+'/'+boatCapacity();boatGroup.appendChild(g);});
  const pg=$('passengers');pg.replaceChildren();passengers.forEach(p=>pg.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:8,fill:p.color,class:'person'})));boats.forEach((b,i)=>b.passengers.forEach((p,j)=>pg.appendChild(svgEl('circle',{cx:230+i*155+(j%3)*20+25,cy:100+Math.floor(j/3)*17,r:6,fill:p.color,class:'person'}))));
  renderUpgrades();
