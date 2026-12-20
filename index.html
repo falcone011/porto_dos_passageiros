@@ -25,7 +25,7 @@ main{max-width:1260px;margin:22px auto;padding:0 16px;display:grid;grid-template
 <rect x="35" y="245" width="575" height="350" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="55" y="260" width="535" height="92" rx="8" class="counter"/><rect x="63" y="254" width="519" height="13" rx="6" class="counter-top"/><g id="ticketStaff"></g><rect x="95" y="405" width="490" height="105" rx="8" fill="#a99774" stroke="#8d7958" stroke-width="2"/><path d="M110 458H565" stroke="#77694e" stroke-width="2" stroke-dasharray="9 9" opacity=".6"/><path d="M75 600V548Q75 520 98 520Q121 520 121 548V600" fill="#243c50" stroke="#b7cbd8" stroke-width="4"/><rect x="89" y="558" width="8" height="8" fill="#e7c47d"/>
 <rect x="650" y="225" width="500" height="145" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="820" y="295" width="165" height="48" rx="8" class="counter"/><rect x="827" y="289" width="151" height="11" rx="5" class="counter-top"/><circle cx="902" cy="273" r="10" fill="#70c4e8" class="staff"/>
 <rect x="650" y="395" width="500" height="195" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><g id="chairs"></g>
-<rect x="0" y="610" width="1200" height="150" class="road"/><path d="M0 685H1200" class="road-line"/><text id="streetLabel" x="25" y="740" opacity="0">Aguardando entrada</text>
+<rect x="0" y="610" width="1200" height="150" class="road"/><rect x="0" y="610" width="1200" height="58" fill="#b9ad91" stroke="#776b56" stroke-width="3"/><path d="M0 639H1200 M0 668H1200" stroke="#d8cbb0" stroke-width="2"/><path d="M0 610V668 M40 610V668 M80 610V668 M120 610V668 M160 610V668 M200 610V668 M240 610V668 M280 610V668 M320 610V668 M360 610V668 M400 610V668 M440 610V668 M480 610V668 M520 610V668 M560 610V668 M600 610V668 M640 610V668 M680 610V668 M720 610V668 M760 610V668 M800 610V668 M840 610V668 M880 610V668 M920 610V668 M960 610V668 M1000 610V668 M1040 610V668 M1080 610V668 M1120 610V668 M1160 610V668" stroke="#8d8069" stroke-width="1" opacity=".55"/><path d="M0 710H1200" class="road-line"/><text id="streetLabel" x="25" y="740" opacity="0">Aguardando entrada</text>
 <g id="passengers"></g>
 <!-- Muros de pedra delimitam o porto fechado; a abertura inferior é a entrada. -->
 <g fill="none" stroke-linejoin="round">
@@ -58,7 +58,7 @@ function chairCount(){return 3+areas[1].level*3;}
 function boatCapacity(){return 6;}
 function fleetCapacity(){return boats.length*boatCapacity();}
 function log(msg){$('log').innerHTML='<strong>Diário do porto</strong><br>'+msg;}
-function addPassenger(){if(passengers.length+boats.reduce((n,b)=>n+b.passengers.length,0)>=45)return;passengers.push({id:nextId++,stage:'streetQueue',x:35+(Math.random()*25),y:555+(Math.random()*20),target:null,color:colors[Math.floor(Math.random()*colors.length)],waitTimer:0});}
+function addPassenger(){if(passengers.length+boats.reduce((n,b)=>n+b.passengers.length,0)>=45)return;passengers.push({id:nextId++,stage:'streetQueue',x:1160,y:640,target:null,color:colors[Math.floor(Math.random()*colors.length)],waitTimer:0});}
 function sendTo(p,x,y,stage){p.target={x:x,y:y};p.stage=stage;}
 function nearTarget(p){return p.target&&Math.hypot(p.x-p.target.x,p.y-p.target.y)<3;}
 function seatPosition(i){return {x:700+(i%5)*82,y:485+Math.floor(i/5)*58};}
@@ -66,9 +66,13 @@ function reservedSeats(){return new Set(passengers.filter(p=>Number.isInteger(p.
 function processQueues(dt){
  // Passageiros entram na fila interna somente quando uma das cinco posições está livre.
  const ticketQueue=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
+ const entering=passengers.filter(p=>p.stage==='enteringPort');
  const street=passengers.filter(p=>p.stage==='streetQueue').sort((a,b)=>a.id-b.id);
- street.forEach((p,i)=>{const x=38+(i%11)*105,y=660+Math.floor(i/11)*24;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
- while(ticketQueue.length<5&&street.length){const p=street.shift();p.queueSlot=ticketQueue.length;delete p.streetSlot;sendTo(p,500-p.queueSlot*80,455,'ticketQueue');ticketQueue.push(p);}
+ // A calçada mantém uma fila compacta: o primeiro fica mais perto da porta, os recém-chegados no fim à direita.
+ street.forEach((p,i)=>{const x=165+i*22,y=640;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
+ // Só entram pela porta quando existe espaço entre as cinco posições da fila interna.
+ while(ticketQueue.length+entering.length<5&&street.length){const p=street.shift();delete p.streetSlot;sendTo(p,145,560,'enteringPort');entering.push(p);}
+ passengers.filter(p=>p.stage==='enteringPort'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketQueue';});
  // Organiza a fila interna por ordem de chegada.
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  line.forEach((p,i)=>{if(p.queueSlot!==i||!p.target){p.queueSlot=i;sendTo(p,500-i*80,455,'ticketQueue');}});
