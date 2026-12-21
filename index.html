@@ -71,7 +71,7 @@ function processQueues(dt){
  const street=passengers.filter(p=>p.stage==='streetQueue').sort((a,b)=>a.id-b.id);
  street.forEach((p,i)=>{const x=165+i*22,y=640;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
  const queueCounts=Array(staffCount()).fill(0);
- passengers.filter(p=>['ticketQueue','enteringPort'].includes(p.stage)).forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,p.queueIndex||0));queueCounts[q]++;p.queueIndex=q;});
+ passengers.filter(p=>['ticketQueue','enteringPort','ticketApproach','ticketProcessing'].includes(p.stage)).forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,Number.isInteger(p.queueIndex)?p.queueIndex:0));queueCounts[q]++;p.queueIndex=q;});
  while(street.length&&queueCounts.some(n=>n<5)){let q=-1;for(let i=0;i<queueCounts.length;i++){if(queueCounts[i]<5&&(q<0||queueCounts[i]<queueCounts[q]))q=i;}const p=street.shift();delete p.streetSlot;p.queueIndex=q;queueCounts[q]++;sendTo(p,145,560,'enteringPort');}
  passengers.filter(p=>p.stage==='enteringPort'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketQueue';});
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
@@ -82,7 +82,7 @@ function processQueues(dt){
  const seats=reservedSeats();
  for(let w=0;w<staffCount();w++){
   if(busyTicket.has(w))continue;
-  const p=passengers.filter(candidate=>candidate.stage==='ticketQueue'&&Number(candidate.queueIndex)===w).sort((a,b)=>a.id-b.id)[0];
+  const p=passengers.filter(candidate=>candidate.stage==='ticketQueue'&&Number(candidate.queueIndex)===w&&!Number.isInteger(candidate.ticketWorker)).sort((a,b)=>a.id-b.id)[0];
   if(!p)continue;
   let free=-1;
   for(let i=0;i<chairCount();i++){if(!seats.has(i)){free=i;break;}}
