@@ -22,7 +22,7 @@ main{width:100%;max-width:none;margin:0;padding:0;display:flex;flex-direction:co
 <path d="M0 150Q200 144 400 150T800 150T1200 148" fill="none" stroke="#b6dbe2" stroke-width="5"/><rect x="0" y="153" width="1200" height="42" fill="#b9ad91" stroke="#776b56" stroke-width="3"/><path d="M0 174H1200 M0 153V195 M40 153V195 M80 153V195 M120 153V195 M160 153V195 M200 153V195 M240 153V195 M280 153V195 M320 153V195 M360 153V195 M400 153V195 M440 153V195 M480 153V195 M520 153V195 M560 153V195 M600 153V195 M640 153V195 M680 153V195 M720 153V195 M760 153V195 M800 153V195 M840 153V195 M880 153V195 M920 153V195 M960 153V195 M1000 153V195 M1040 153V195 M1080 153V195 M1120 153V195 M1160 153V195" stroke="#8d8069" stroke-width="1" opacity=".55"/><rect x="0" y="195" width="1200" height="410" fill="#c8b995"/><rect x="0" y="195" width="1200" height="410" fill="url(#pavement)"/>
 <!-- O mar e o cais ficam identificados apenas pelo cenário. -->
 <g id="boats"></g>
-<rect x="35" y="245" width="575" height="350" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="55" y="260" width="535" height="92" rx="8" class="counter"/><rect x="63" y="254" width="519" height="13" rx="6" class="counter-top"/><g id="ticketStaff"></g><rect x="95" y="405" width="490" height="105" rx="8" fill="#a99774" stroke="#8d7958" stroke-width="2"/><path d="M110 458H565" stroke="#77694e" stroke-width="2" stroke-dasharray="9 9" opacity=".6"/>
+<rect x="35" y="245" width="575" height="350" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><g id="ticketCounters"></g><g id="ticketStaff"></g>
 <rect x="650" y="225" width="500" height="145" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="820" y="295" width="165" height="48" rx="8" class="counter"/><rect x="827" y="289" width="151" height="11" rx="5" class="counter-top"/><g id="validationStaff"><circle cx="902" cy="273" r="10" fill="#70c4e8" class="staff"/></g>
 <rect x="650" y="395" width="500" height="195" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><g id="chairs"></g>
 <rect x="0" y="610" width="1200" height="150" class="road"/><rect x="0" y="610" width="1200" height="58" fill="#b9ad91" stroke="#776b56" stroke-width="3"/><path d="M0 639H1200 M0 668H1200" stroke="#d8cbb0" stroke-width="2"/><path d="M0 610V668 M40 610V668 M80 610V668 M120 610V668 M160 610V668 M200 610V668 M240 610V668 M280 610V668 M320 610V668 M360 610V668 M400 610V668 M440 610V668 M480 610V668 M520 610V668 M560 610V668 M600 610V668 M640 610V668 M680 610V668 M720 610V668 M760 610V668 M800 610V668 M840 610V668 M880 610V668 M920 610V668 M960 610V668 M1000 610V668 M1040 610V668 M1080 610V668 M1120 610V668 M1160 610V668" stroke="#8d8069" stroke-width="1" opacity=".55"/><path d="M0 710H1200" class="road-line"/><text id="streetLabel" x="25" y="740" opacity="0">Aguardando entrada</text>
@@ -39,7 +39,7 @@ main{width:100%;max-width:none;margin:0;padding:0;display:flex;flex-direction:co
 <div class="legend"><span class="key"><i style="background:#f1bd67"></i> Passageiro</span><span class="key"><i style="background:#70c4e8"></i> Atendente</span><span class="key"><i style="background:#73d49a"></i> Bilhete validado</span></div>
 <div class="stats"><div class="stat"><strong>🪙 R$ <span id="money">120</span></strong><span>Dinheiro</span></div><div class="stat"><strong id="waiting">0</strong><span>No porto e na rua</span></div><div class="stat"><strong id="onboard">0</strong><span>Nos barcos</span></div><div class="stat"><strong id="total">0</strong><span>Transportados</span></div><div class="stat"><strong id="income">R$ 0</strong><span>Bilhetes vendidos</span></div><div class="stat"><strong id="day">Viagem 1</strong><span>Viagens</span></div></div>
 </section>
-<section class="panel side"><div class="panel-head" style="display:flex"><h2>Melhorias</h2></div><div class="upgrades" id="upgrades"></div><div class="log" id="log"><strong>Diário do porto</strong><br>O terminal abriu! Os primeiros passageiros estão chegando pela rua.</div><p class="hint">A fila interna da bilheteria comporta até 5 pessoas. A compra só acontece quando existe cadeira livre. A validação atende um passageiro por atendente; melhorias permitem trabalhar em paralelo.</p></section>
+<section class="panel side"><div class="panel-head" style="display:flex"><h2>Melhorias</h2></div><div class="upgrades" id="upgrades"></div><div class="log" id="log"><strong>Diário do porto</strong><br>O terminal abriu! Os primeiros passageiros estão chegando pela rua.</div><p class="hint">Cada balcão da bilheteria comporta até 5 pessoas na sua própria fila vertical. A compra só acontece quando existe cadeira livre. A validação atende um passageiro por atendente; melhorias permitem trabalhar em paralelo.</p></section>
 </main>
 <script>
 const areas=[
@@ -58,24 +58,25 @@ function validationStaffCount(){return 1+areas.find(a=>a.id==='validation').leve
 function boatCapacity(){return 6;}
 function fleetCapacity(){return boats.length*boatCapacity();}
 function log(msg){$('log').innerHTML='<strong>Diário do porto</strong><br>'+msg;}
-function addPassenger(stage='streetQueue'){if(passengers.length+boats.reduce((n,b)=>n+b.passengers.length,0)>=45)return;passengers.push({id:nextId++,stage,x:stage==='ticketQueue'?500:1160,y:stage==='ticketQueue'?455:640,target:null,color:colors[Math.floor(Math.random()*colors.length)],waitTimer:0});}
+function addPassenger(stage='streetQueue',queueIndex=0){if(passengers.length+boats.reduce((n,b)=>n+b.passengers.length,0)>=45)return;passengers.push({id:nextId++,stage,queueIndex,x:stage==='ticketQueue'?120+queueIndex*155:1160,y:stage==='ticketQueue'?350:640,target:null,color:colors[Math.floor(Math.random()*colors.length)],waitTimer:0});}
 function sendTo(p,x,y,stage){p.target={x:x,y:y};p.stage=stage;}
 function nearTarget(p){return p.target&&Math.hypot(p.x-p.target.x,p.y-p.target.y)<3;}
 function seatPosition(i){return {x:700+(i%5)*82,y:485+Math.floor(i/5)*58};}
 function reservedSeats(){return new Set(passengers.filter(p=>Number.isInteger(p.seatIndex)&&['ticketApproach','ticketProcessing','toChair','waiting','validateApproach','validateProcessing'].includes(p.stage)).map(p=>p.seatIndex));}
 function processQueues(dt){
  // Passageiros entram na fila interna somente quando uma das cinco posições está livre.
+ // Cada balcão possui sua própria fila vertical com até cinco passageiros.
  const ticketQueue=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  const entering=passengers.filter(p=>p.stage==='enteringPort');
  const street=passengers.filter(p=>p.stage==='streetQueue').sort((a,b)=>a.id-b.id);
- // A calçada mantém uma fila compacta: o primeiro fica mais perto da porta, os recém-chegados no fim à direita.
  street.forEach((p,i)=>{const x=165+i*22,y=640;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
- // Só entram pela porta quando existe espaço entre as cinco posições da fila interna.
- while(ticketQueue.length+entering.length<5&&street.length){const p=street.shift();delete p.streetSlot;sendTo(p,145,560,'enteringPort');entering.push(p);}
+ const queueCounts=Array(staffCount()).fill(0);
+ passengers.filter(p=>['ticketQueue','enteringPort'].includes(p.stage)).forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,p.queueIndex||0));queueCounts[q]++;p.queueIndex=q;});
+ while(street.length&&queueCounts.some(n=>n<5)){const q=queueCounts.findIndex(n=>n<5);const p=street.shift();delete p.streetSlot;p.queueIndex=q;queueCounts[q]++;sendTo(p,145,560,'enteringPort');}
  passengers.filter(p=>p.stage==='enteringPort'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketQueue';});
- // Organiza a fila interna por ordem de chegada.
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
- line.forEach((p,i)=>{if(p.queueSlot!==i||!p.target){p.queueSlot=i;sendTo(p,500-i*80,455,'ticketQueue');}});
+ const queueSlots=Array(staffCount()).fill(0);
+ line.forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,p.queueIndex||0));const slot=queueSlots[q]++;if(p.queueSlot!==slot||!p.target){p.queueSlot=slot;sendTo(p,120+q*155,350+slot*32,'ticketQueue');}});
  // Bilheteria: só chama passageiro se houver atendente livre e cadeira para reservar.
  const activeTicket=passengers.filter(p=>['ticketApproach','ticketProcessing'].includes(p.stage));
  const busyTicket=new Set(activeTicket.map(p=>p.ticketWorker).filter(Number.isInteger));
@@ -84,9 +85,9 @@ function processQueues(dt){
   if(busyTicket.has(w))continue;
   let free=-1;for(let i=0;i<chairCount();i++){if(!seats.has(i)){free=i;break;}}
   if(free<0)break;
-  const p=line.shift();if(!p)break;
-  p.ticketWorker=w;p.seatIndex=free;seats.add(free);delete p.queueSlot;
-  sendTo(p,145+w*65,370,'ticketApproach');busyTicket.add(w);
+  const p=line.find(candidate=>candidate.queueIndex===w);if(!p)continue;
+  line.splice(line.indexOf(p),1);p.ticketWorker=w;p.seatIndex=free;seats.add(free);delete p.queueSlot;
+  sendTo(p,120+w*155,325,'ticketApproach');busyTicket.add(w);
  }
  passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketProcessing';p.serviceTime=0;});
  passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=1.5){p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;const pos=seatPosition(p.seatIndex);sendTo(p,pos.x,pos.y,'toChair');}});
@@ -126,13 +127,14 @@ function draw(){
  $('money').textContent=money;$('day').textContent='Viagem '+trip;$('waiting').textContent=passengers.length;$('onboard').textContent=onboard;$('total').textContent=transported;$('income').textContent='R$ '+(ticketsSold*15);
  $('streetLabel').textContent='';
  const chairs=$('chairs');chairs.replaceChildren();for(let i=0;i<chairCount();i++){const pos=seatPosition(i);chairs.appendChild(svgEl('rect',{x:pos.x-15,y:pos.y-12,width:30,height:24,rx:5,class:'chair'}));chairs.appendChild(svgEl('rect',{x:pos.x-11,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));chairs.appendChild(svgEl('rect',{x:pos.x+6,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));}
- const staff=$('ticketStaff');staff.replaceChildren();for(let i=0;i<staffCount();i++)staff.appendChild(svgEl('circle',{cx:145+i*65,cy:245,r:9,fill:'#70c4e8',class:'staff'}));
+ const counters=$('ticketCounters');counters.replaceChildren();for(let i=0;i<staffCount();i++){const x=70+i*155;counters.appendChild(svgEl('rect',{x,y:260,width:100,height:62,rx:8,class:'counter'}));counters.appendChild(svgEl('rect',{x:x+5,y:253,width:90,height:12,rx:5,class:'counter-top'}));}
+  const staff=$('ticketStaff');staff.replaceChildren();for(let i=0;i<staffCount();i++)staff.appendChild(svgEl('circle',{cx:120+i*155,cy:285,r:9,fill:'#70c4e8',class:'staff'}));
  const validators=$('validationStaff');if(validators){validators.replaceChildren();for(let i=0;i<validationStaffCount();i++)validators.appendChild(svgEl('circle',{cx:850+i*50,cy:273,r:9,fill:'#70c4e8',class:'staff'}));}
  const boatGroup=$('boats');boatGroup.replaceChildren();boats.forEach((b,i)=>{if(b.departing)return;const x=230+i*155,y=75;const g=svgEl('g',{});g.appendChild(svgEl('path',{d:'M'+x+' '+y+' q48 -20 96 0 l-12 48 q-36 24 -72 0Z',class:'boat-hull'}));g.appendChild(svgEl('rect',{x:x+30,y:y-8,width:38,height:28,rx:5,class:'boat-deck'}));boatGroup.appendChild(g);});
  const pg=$('passengers');pg.replaceChildren();passengers.forEach(p=>pg.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:8,fill:p.color,class:'person'})));boats.forEach((b,i)=>{if(b.departing)return;b.passengers.forEach((p,j)=>pg.appendChild(svgEl('circle',{cx:230+i*155+(j%3)*20+25,cy:100+Math.floor(j/3)*17,r:6,fill:p.color,class:'person'})));});
  renderUpgrades();
 }
 $('upgrades').addEventListener('click',e=>{const btn=e.target.closest('button[data-up]');if(!btn)return;const a=areas.find(x=>x.id===btn.dataset.up);if(!a||money<a.cost)return;money-=a.cost;a.level++;if(a.id==='boats')boats.push({id:boats.length+1,passengers:[],departing:false,returnTimer:0});a.cost=Math.round(a.cost*(a.id==='boats'?1.7:1.58));log(a.id==='boats'?'Novo barco comprado! Ele foi colocado ao lado dos outros.':a.name+' melhorada!');lastUpgradeRender='';draw();});
-for(let i=0;i<5;i++)addPassenger('ticketQueue');let last=performance.now(),spawn=0;
+for(let i=0;i<5;i++)addPassenger('ticketQueue',0);let last=performance.now(),spawn=0;
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;spawn+=dt;if(spawn>=1){spawn=0;addPassenger();}update(dt);draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 </script></body></html>
