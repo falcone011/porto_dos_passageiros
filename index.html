@@ -23,7 +23,7 @@ main{width:100%;max-width:none;margin:0;padding:0;display:flex;flex-direction:co
 <!-- O mar e o cais ficam identificados apenas pelo cenário. -->
 <g id="boats"></g>
 <rect x="35" y="245" width="575" height="350" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="55" y="260" width="535" height="92" rx="8" class="counter"/><rect x="63" y="254" width="519" height="13" rx="6" class="counter-top"/><g id="ticketStaff"></g><rect x="95" y="405" width="490" height="105" rx="8" fill="#a99774" stroke="#8d7958" stroke-width="2"/><path d="M110 458H565" stroke="#77694e" stroke-width="2" stroke-dasharray="9 9" opacity=".6"/>
-<rect x="650" y="225" width="500" height="145" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="820" y="295" width="165" height="48" rx="8" class="counter"/><rect x="827" y="289" width="151" height="11" rx="5" class="counter-top"/><circle cx="902" cy="273" r="10" fill="#70c4e8" class="staff"/>
+<rect x="650" y="225" width="500" height="145" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="820" y="295" width="165" height="48" rx="8" class="counter"/><rect x="827" y="289" width="151" height="11" rx="5" class="counter-top"/><g id="validationStaff"><circle cx="902" cy="273" r="10" fill="#70c4e8" class="staff"/></g>
 <rect x="650" y="395" width="500" height="195" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><g id="chairs"></g>
 <rect x="0" y="610" width="1200" height="150" class="road"/><rect x="0" y="610" width="1200" height="58" fill="#b9ad91" stroke="#776b56" stroke-width="3"/><path d="M0 639H1200 M0 668H1200" stroke="#d8cbb0" stroke-width="2"/><path d="M0 610V668 M40 610V668 M80 610V668 M120 610V668 M160 610V668 M200 610V668 M240 610V668 M280 610V668 M320 610V668 M360 610V668 M400 610V668 M440 610V668 M480 610V668 M520 610V668 M560 610V668 M600 610V668 M640 610V668 M680 610V668 M720 610V668 M760 610V668 M800 610V668 M840 610V668 M880 610V668 M920 610V668 M960 610V668 M1000 610V668 M1040 610V668 M1080 610V668 M1120 610V668 M1160 610V668" stroke="#8d8069" stroke-width="1" opacity=".55"/><path d="M0 710H1200" class="road-line"/><text id="streetLabel" x="25" y="740" opacity="0">Aguardando entrada</text>
 <g id="passengers"></g>
@@ -39,12 +39,13 @@ main{width:100%;max-width:none;margin:0;padding:0;display:flex;flex-direction:co
 <div class="legend"><span class="key"><i style="background:#f1bd67"></i> Passageiro</span><span class="key"><i style="background:#70c4e8"></i> Atendente</span><span class="key"><i style="background:#73d49a"></i> Bilhete validado</span></div>
 <div class="stats"><div class="stat"><strong>🪙 R$ <span id="money">120</span></strong><span>Dinheiro</span></div><div class="stat"><strong id="waiting">0</strong><span>No porto e na rua</span></div><div class="stat"><strong id="onboard">0</strong><span>Nos barcos</span></div><div class="stat"><strong id="total">0</strong><span>Transportados</span></div><div class="stat"><strong id="income">R$ 0</strong><span>Bilhetes vendidos</span></div><div class="stat"><strong id="day">Viagem 1</strong><span>Viagens</span></div></div>
 </section>
-<section class="panel side"><div class="panel-head" style="display:flex"><h2>Melhorias</h2></div><div class="upgrades" id="upgrades"></div><div class="log" id="log"><strong>Diário do porto</strong><br>O terminal abriu! Os primeiros passageiros estão chegando pela rua.</div><p class="hint">A fila interna da bilheteria comporta até 5 pessoas. A compra só acontece quando existe cadeira livre. A validação atende um passageiro por vez.</p></section>
+<section class="panel side"><div class="panel-head" style="display:flex"><h2>Melhorias</h2></div><div class="upgrades" id="upgrades"></div><div class="log" id="log"><strong>Diário do porto</strong><br>O terminal abriu! Os primeiros passageiros estão chegando pela rua.</div><p class="hint">A fila interna da bilheteria comporta até 5 pessoas. A compra só acontece quando existe cadeira livre. A validação atende um passageiro por atendente; melhorias permitem trabalhar em paralelo.</p></section>
 </main>
 <script>
 const areas=[
  {id:'ticket',name:'Bilheteria',desc:'Adiciona um atendente ao balcão.',level:0,cost:65},
  {id:'chairs',name:'Sala de espera',desc:'Adiciona 3 cadeiras.',level:0,cost:85},
+ {id:'validation',name:'Balcão de validação',desc:'Adiciona um atendente para validar bilhetes.',level:0,cost:75},
  {id:'boats',name:'Comprar barco',desc:'Adiciona um barco com 6 lugares à frota.',level:0,cost:250}
 ];
 let money=120,passengers=[],nextId=1,transported=0,ticketsSold=0,trip=1;
@@ -53,6 +54,7 @@ const colors=['#f1bd67','#f08b78','#b9a1ed','#8dd5b2','#e58eb8','#77c7e6'];
 const $=id=>document.getElementById(id);
 function staffCount(){return 1+areas[0].level;}
 function chairCount(){return 3+areas[1].level*3;}
+function validationStaffCount(){return 1+areas.find(a=>a.id==='validation').level;}
 function boatCapacity(){return 6;}
 function fleetCapacity(){return boats.length*boatCapacity();}
 function log(msg){$('log').innerHTML='<strong>Diário do porto</strong><br>'+msg;}
@@ -89,15 +91,18 @@ function processQueues(dt){
  passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketProcessing';p.serviceTime=0;});
  passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=1.5){p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;const pos=seatPosition(p.seatIndex);sendTo(p,pos.x,pos.y,'toChair');}});
  passengers.filter(p=>p.stage==='toChair'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='waiting';p.waitTimer=0;});
- // Validação tem apenas uma vaga. Os demais continuam sentados, sem formar fila.
- const validatorBusy=passengers.some(p=>['validateApproach','validateProcessing'].includes(p.stage));
- if(!validatorBusy){
+ // Cada atendente de validação trabalha em paralelo; os demais passageiros aguardam sentados.
+ const activeValidators=passengers.filter(p=>['validateApproach','validateProcessing'].includes(p.stage));
+ const busyValidators=new Set(activeValidators.map(p=>p.validationWorker).filter(Number.isInteger));
+ for(let w=0;w<validationStaffCount();w++){
+  if(busyValidators.has(w))continue;
   const next=passengers.filter(p=>p.stage==='waiting'&&p.waitTimer>=3).sort((a,b)=>a.id-b.id)[0];
-  if(next){next.seatIndex=null;sendTo(next,902,380,'validateApproach');}
+  if(!next)break;
+  next.seatIndex=null;next.validationWorker=w;sendTo(next,850+w*50,380,'validateApproach');busyValidators.add(w);
  }
  passengers.filter(p=>p.stage==='waiting').forEach(p=>{p.waitTimer+=dt;});
  passengers.filter(p=>p.stage==='validateApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='validateProcessing';p.serviceTime=0;});
- passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=2){p.serviceTime=0;p.validated=true;sendTo(p,600,170,'toBoat');}});
+ passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=2){p.serviceTime=0;p.validated=true;delete p.validationWorker;sendTo(p,600,170,'toBoat');}});
  passengers.filter(p=>p.stage==='toBoat'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='readyBoard';});
  // Embarca no primeiro barco atracado que ainda tenha vaga.
  const ready=passengers.filter(p=>p.stage==='readyBoard').sort((a,b)=>a.id-b.id);
@@ -114,7 +119,7 @@ let lastUpgradeRender='';
 function renderUpgrades(){
  const signature=money+'|'+areas.map(a=>a.level+':'+a.cost).join('|');
  if(signature===lastUpgradeRender)return;lastUpgradeRender=signature;
- $('upgrades').innerHTML=areas.map(a=>{let detail=a.id==='ticket'?staffCount()+' atendente(s)':a.id==='chairs'?chairCount()+' cadeiras':boats.length+' barco(s) • '+fleetCapacity()+' lugares';return '<div class="upgrade"><div class="upgrade-top"><h3>'+a.name+'</h3><span class="muted">Nível '+(a.level+1)+'</span></div><p>'+a.desc+'<br><b>'+detail+'</b></p><button data-up="'+a.id+'" '+(money<a.cost?'disabled':'')+'><span>'+(a.id==='boats'?'Comprar':'Melhorar')+'</span><span>🪙 R$ '+a.cost+'</span></button></div>';}).join('');
+ $('upgrades').innerHTML=areas.map(a=>{let detail=a.id==='ticket'?staffCount()+' atendente(s)':a.id==='chairs'?chairCount()+' cadeiras':a.id==='validation'?validationStaffCount()+' atendente(s)':boats.length+' barco(s) • '+fleetCapacity()+' lugares';return '<div class="upgrade"><div class="upgrade-top"><h3>'+a.name+'</h3><span class="muted">Nível '+(a.level+1)+'</span></div><p>'+a.desc+'<br><b>'+detail+'</b></p><button data-up="'+a.id+'" '+(money<a.cost?'disabled':'')+'><span>'+(a.id==='boats'?'Comprar':'Melhorar')+'</span><span>🪙 R$ '+a.cost+'</span></button></div>';}).join('');
 }
 function draw(){
  const onboard=boats.reduce((n,b)=>n+b.passengers.length,0);
@@ -122,6 +127,7 @@ function draw(){
  $('streetLabel').textContent='';
  const chairs=$('chairs');chairs.replaceChildren();for(let i=0;i<chairCount();i++){const pos=seatPosition(i);chairs.appendChild(svgEl('rect',{x:pos.x-15,y:pos.y-12,width:30,height:24,rx:5,class:'chair'}));chairs.appendChild(svgEl('rect',{x:pos.x-11,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));chairs.appendChild(svgEl('rect',{x:pos.x+6,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));}
  const staff=$('ticketStaff');staff.replaceChildren();for(let i=0;i<staffCount();i++)staff.appendChild(svgEl('circle',{cx:145+i*65,cy:245,r:9,fill:'#70c4e8',class:'staff'}));
+ const validators=$('validationStaff');if(validators)validators.replaceChildren();
  const boatGroup=$('boats');boatGroup.replaceChildren();boats.forEach((b,i)=>{if(b.departing)return;const x=230+i*155,y=75;const g=svgEl('g',{});g.appendChild(svgEl('path',{d:'M'+x+' '+y+' q48 -20 96 0 l-12 48 q-36 24 -72 0Z',class:'boat-hull'}));g.appendChild(svgEl('rect',{x:x+30,y:y-8,width:38,height:28,rx:5,class:'boat-deck'}));boatGroup.appendChild(g);});
  const pg=$('passengers');pg.replaceChildren();passengers.forEach(p=>pg.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:8,fill:p.color,class:'person'})));boats.forEach((b,i)=>b.passengers.forEach((p,j)=>pg.appendChild(svgEl('circle',{cx:230+i*155+(j%3)*20+25,cy:100+Math.floor(j/3)*17,r:6,fill:p.color,class:'person'}))));
  renderUpgrades();
