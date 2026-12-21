@@ -18,8 +18,8 @@ main{width:100%;max-width:none;margin:0;padding:0;display:flex;flex-direction:co
 <section class="panel">
 <div class="scene-wrap"><svg class="scene" viewBox="0 0 1200 760" role="img" aria-label="Mapa do porto com mar, barcos, bilheteria, validação, cadeiras e rua">
 <defs><pattern id="sea" width="70" height="35" patternUnits="userSpaceOnUse"><path d="M4 18q12 -7 24 0t24 0" class="water-line"/></pattern><pattern id="pavement" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity=".05"/></pattern></defs>
-<rect width="1200" height="760" fill="#c6b99a"/><rect width="1200" height="190" fill="#167da5"/><rect width="1200" height="190" fill="url(#sea)"/>
-<path d="M0 190Q200 184 400 190T800 190T1200 188" fill="none" stroke="#b6dbe2" stroke-width="5"/><rect x="0" y="195" width="1200" height="410" fill="#c8b995"/><rect x="0" y="195" width="1200" height="410" fill="url(#pavement)"/>
+<rect width="1200" height="760" fill="#c6b99a"/><rect width="1200" height="150" fill="#167da5"/><rect width="1200" height="150" fill="url(#sea)"/>
+<path d="M0 150Q200 144 400 150T800 150T1200 148" fill="none" stroke="#b6dbe2" stroke-width="5"/><rect x="0" y="153" width="1200" height="42" fill="#b9ad91" stroke="#776b56" stroke-width="3"/><path d="M0 174H1200 M0 153V195 M40 153V195 M80 153V195 M120 153V195 M160 153V195 M200 153V195 M240 153V195 M280 153V195 M320 153V195 M360 153V195 M400 153V195 M440 153V195 M480 153V195 M520 153V195 M560 153V195 M600 153V195 M640 153V195 M680 153V195 M720 153V195 M760 153V195 M800 153V195 M840 153V195 M880 153V195 M920 153V195 M960 153V195 M1000 153V195 M1040 153V195 M1080 153V195 M1120 153V195 M1160 153V195" stroke="#8d8069" stroke-width="1" opacity=".55"/><rect x="0" y="195" width="1200" height="410" fill="#c8b995"/><rect x="0" y="195" width="1200" height="410" fill="url(#pavement)"/>
 <!-- O mar e o cais ficam identificados apenas pelo cenário. -->
 <g id="boats"></g>
 <rect x="35" y="245" width="575" height="350" rx="5" fill="#b8a681" stroke="#8d7958" stroke-width="3"/><rect x="55" y="260" width="535" height="92" rx="8" class="counter"/><rect x="63" y="254" width="519" height="13" rx="6" class="counter-top"/><g id="ticketStaff"></g><rect x="95" y="405" width="490" height="105" rx="8" fill="#a99774" stroke="#8d7958" stroke-width="2"/><path d="M110 458H565" stroke="#77694e" stroke-width="2" stroke-dasharray="9 9" opacity=".6"/>
@@ -29,9 +29,9 @@ main{width:100%;max-width:none;margin:0;padding:0;display:flex;flex-direction:co
 <g id="passengers"></g>
 <!-- Muros de pedra delimitam o porto fechado; a abertura inferior é a entrada. -->
 <g fill="none" stroke-linejoin="round">
- <path d="M20 198H1180V610H155 M20 610V198" stroke="#594b3b" stroke-width="22"/>
- <path d="M20 198H1180V610H155 M20 610V198" stroke="#c9b99a" stroke-width="13"/>
- <path d="M20 198H1180V610H155 M20 610V198" stroke="#e1d2b1" stroke-width="3" stroke-dasharray="22 5"/>
+ <path d="M20 198H555 M645 198H1180V610H155 M20 610V198" stroke="#594b3b" stroke-width="22"/>
+ <path d="M20 198H555 M645 198H1180V610H155 M20 610V198" stroke="#c9b99a" stroke-width="13"/>
+ <path d="M20 198H555 M645 198H1180V610H155 M20 610V198" stroke="#e1d2b1" stroke-width="3" stroke-dasharray="22 5"/>
  <path d="M625 220V590 M625 220H1150 M625 380H1150" stroke="#78664d" stroke-width="14"/>
  <path d="M625 220V590 M625 220H1150 M625 380H1150" stroke="#d2c09b" stroke-width="8"/>
  <path d="M625 220V590 M625 220H1150 M625 380H1150" stroke="#e9d9b8" stroke-width="2" stroke-dasharray="18 5"/>
@@ -99,7 +99,7 @@ function processQueues(dt){
  }
  passengers.filter(p=>p.stage==='waiting').forEach(p=>{p.waitTimer+=dt;});
  passengers.filter(p=>p.stage==='validateApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='validateProcessing';p.serviceTime=0;});
- passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=2){p.serviceTime=0;p.validated=true;sendTo(p,600,205,'toBoat');}});
+ passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=2){p.serviceTime=0;p.validated=true;sendTo(p,600,170,'toBoat');}});
  passengers.filter(p=>p.stage==='toBoat'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='readyBoard';});
  // Embarca no primeiro barco atracado que ainda tenha vaga.
  const ready=passengers.filter(p=>p.stage==='readyBoard').sort((a,b)=>a.id-b.id);
