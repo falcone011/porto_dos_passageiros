@@ -51,6 +51,7 @@ const areas=[
 let money=120,passengers=[],nextId=1,transported=0,ticketsSold=0,trip=1;
 let boats=[{id:1,passengers:[],departing:false,returnTimer:0}];
 const colors=['#f1bd67','#f08b78','#b9a1ed','#8dd5b2','#e58eb8','#77c7e6'];
+let nextTicketWorker=0;
 const $=id=>document.getElementById(id);
 function staffCount(){return 1+areas[0].level;}
 function chairCount(){return 3+areas[1].level*3;}
@@ -77,19 +78,28 @@ function processQueues(dt){
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  const queueSlots=Array(staffCount()).fill(0);
  line.forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,Number.isInteger(p.queueIndex)?p.queueIndex:0));p.queueIndex=q;const slot=queueSlots[q]++;if(p.queueSlot!==slot||!p.target){p.queueSlot=slot;sendTo(p,120+q*155,350+slot*32,'ticketQueue');}});
- // Cada balcão verifica sua própria fila e reserva uma cadeira antes de chamar alguém.
- const busyTicket=new Set(passengers.filter(p=>['ticketApproach','ticketProcessing'].includes(p.stage)).map(p=>p.ticketWorker).filter(Number.isInteger));
+ // Atendimento único e alternado: fila 1, fila 2, fila 1, fila 2...
+ // A próxima fila só é chamada depois que o atendimento anterior termina.
+ const ticketBusy=passengers.some(p=>['ticketApproach','ticketProcessing'].includes(p.stage));
  const seats=reservedSeats();
- for(let w=0;w<staffCount();w++){
-  if(busyTicket.has(w))continue;
-  const p=passengers.filter(candidate=>candidate.stage==='ticketQueue'&&Number(candidate.queueIndex)===w&&!Number.isInteger(candidate.ticketWorker)).sort((a,b)=>a.id-b.id)[0];
-  if(!p)continue;
+ if(!ticketBusy){
   let free=-1;
   for(let i=0;i<chairCount();i++){if(!seats.has(i)){free=i;break;}}
-  if(free<0)continue;
-  p.ticketWorker=w;p.seatIndex=free;seats.add(free);delete p.queueSlot;
-  sendTo(p,120+w*155,325,'ticketApproach');
-  busyTicket.add(w);
+  if(free>=0){
+   const count=staffCount();
+   let chosen=-1,p=null;
+   // Procura a fila da vez; se estiver vazia, permite que a outra não fique parada.
+   for(let offset=0;offset<count;offset++){
+    const w=(nextTicketWorker+offset)%count;
+    const candidate=passengers.filter(item=>item.stage==='ticketQueue'&&Number(item.queueIndex)===w&&!Number.isInteger(item.ticketWorker)).sort((a,b)=>a.id-b.id)[0];
+    if(candidate){chosen=w;p=candidate;break;}
+   }
+   if(p){
+    p.ticketWorker=chosen;p.seatIndex=free;delete p.queueSlot;
+    sendTo(p,120+chosen*155,325,'ticketApproach');
+    nextTicketWorker=(chosen+1)%count;
+   }
+  }
  }
  passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketProcessing';p.serviceTime=0;});
  passengers.filter(p=>p.stage==='ticketProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=1.5){p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;const pos=seatPosition(p.seatIndex);sendTo(p,pos.x,pos.y,'toChair');}});
