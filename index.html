@@ -72,11 +72,11 @@ function processQueues(dt){
  street.forEach((p,i)=>{const x=165+i*22,y=640;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
  const queueCounts=Array(staffCount()).fill(0);
  passengers.filter(p=>['ticketQueue','enteringPort'].includes(p.stage)).forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,p.queueIndex||0));queueCounts[q]++;p.queueIndex=q;});
- while(street.length&&queueCounts.some(n=>n<5)){const q=queueCounts.findIndex(n=>n<5);const p=street.shift();delete p.streetSlot;p.queueIndex=q;queueCounts[q]++;sendTo(p,145,560,'enteringPort');}
+ while(street.length&&queueCounts.some(n=>n<5)){let q=-1;for(let i=0;i<queueCounts.length;i++){if(queueCounts[i]<5&&(q<0||queueCounts[i]<queueCounts[q]))q=i;}const p=street.shift();delete p.streetSlot;p.queueIndex=q;queueCounts[q]++;sendTo(p,145,560,'enteringPort');}
  passengers.filter(p=>p.stage==='enteringPort'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketQueue';});
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  const queueSlots=Array(staffCount()).fill(0);
- line.forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,p.queueIndex||0));const slot=queueSlots[q]++;if(p.queueSlot!==slot||!p.target){p.queueSlot=slot;sendTo(p,120+q*155,350+slot*32,'ticketQueue');}});
+ line.forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,Number.isInteger(p.queueIndex)?p.queueIndex:0));p.queueIndex=q;const slot=queueSlots[q]++;if(p.queueSlot!==slot||!p.target){p.queueSlot=slot;sendTo(p,120+q*155,350+slot*32,'ticketQueue');}});
  // Bilheteria: só chama passageiro se houver atendente livre e cadeira para reservar.
  const activeTicket=passengers.filter(p=>['ticketApproach','ticketProcessing'].includes(p.stage));
  const busyTicket=new Set(activeTicket.map(p=>p.ticketWorker).filter(Number.isInteger));
@@ -85,8 +85,8 @@ function processQueues(dt){
   if(busyTicket.has(w))continue;
   let free=-1;for(let i=0;i<chairCount();i++){if(!seats.has(i)){free=i;break;}}
   if(free<0)break;
-  const p=line.find(candidate=>candidate.queueIndex===w);if(!p)continue;
-  line.splice(line.indexOf(p),1);p.ticketWorker=w;p.seatIndex=free;seats.add(free);delete p.queueSlot;
+  const p=passengers.filter(candidate=>candidate.stage==='ticketQueue'&&candidate.queueIndex===w).sort((a,b)=>a.id-b.id)[0];if(!p)continue;
+  p.ticketWorker=w;p.seatIndex=free;seats.add(free);delete p.queueSlot;
   sendTo(p,120+w*155,325,'ticketApproach');busyTicket.add(w);
  }
  passengers.filter(p=>p.stage==='ticketApproach'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='ticketProcessing';p.serviceTime=0;});
