@@ -58,7 +58,7 @@ function validationStaffCount(){return 1+areas.find(a=>a.id==='validation').leve
 function boatCapacity(){return 6;}
 function fleetCapacity(){return boats.length*boatCapacity();}
 function log(msg){$('log').innerHTML='<strong>Diário do porto</strong><br>'+msg;}
-function addPassenger(){if(passengers.length+boats.reduce((n,b)=>n+b.passengers.length,0)>=45)return;passengers.push({id:nextId++,stage:'streetQueue',x:1160,y:640,target:null,color:colors[Math.floor(Math.random()*colors.length)],waitTimer:0});}
+function addPassenger(stage='streetQueue'){if(passengers.length+boats.reduce((n,b)=>n+b.passengers.length,0)>=45)return;passengers.push({id:nextId++,stage,x:stage==='ticketQueue'?500:1160,y:stage==='ticketQueue'?455:640,target:null,color:colors[Math.floor(Math.random()*colors.length)],waitTimer:0});}
 function sendTo(p,x,y,stage){p.target={x:x,y:y};p.stage=stage;}
 function nearTarget(p){return p.target&&Math.hypot(p.x-p.target.x,p.y-p.target.y)<3;}
 function seatPosition(i){return {x:700+(i%5)*82,y:485+Math.floor(i/5)*58};}
@@ -133,6 +133,6 @@ function draw(){
  renderUpgrades();
 }
 $('upgrades').addEventListener('click',e=>{const btn=e.target.closest('button[data-up]');if(!btn)return;const a=areas.find(x=>x.id===btn.dataset.up);if(!a||money<a.cost)return;money-=a.cost;a.level++;if(a.id==='boats')boats.push({id:boats.length+1,passengers:[],departing:false,returnTimer:0});a.cost=Math.round(a.cost*(a.id==='boats'?1.7:1.58));log(a.id==='boats'?'Novo barco comprado! Ele foi colocado ao lado dos outros.':a.name+' melhorada!');lastUpgradeRender='';draw();});
-for(let i=0;i<5;i++)addPassenger();let last=performance.now(),spawn=0;
+for(let i=0;i<5;i++)addPassenger('ticketQueue');let last=performance.now(),spawn=0;
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;spawn+=dt;if(spawn>=1){spawn=0;addPassenger();}update(dt);draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 </script></body></html>
