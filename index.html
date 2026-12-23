@@ -103,7 +103,9 @@ function processQueues(dt){
      sendTo(next,120+worker*155,325,'ticketApproach');
     }
    }else{
-    ticketSignal='fila vazia';ticketTurn=1-worker;
+    // Não declarar a fila vazia enquanto houver passageiros a caminho dela.
+    const pendingForWorker=passengers.some(p=>p.queueIndex===worker&&['enteringPort','ticketQueue','ticketApproach','ticketProcessing'].includes(p.stage));
+    if(!pendingForWorker){ticketSignal='fila vazia';ticketTurn=1-worker;}
    }
   }else{ticketTurn=0;}
  }
