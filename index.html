@@ -66,7 +66,7 @@ function seatPosition(i){return {x:700+(i%5)*82,y:485+Math.floor(i/5)*58};}
 function reservedSeats(){return new Set(passengers.filter(p=>Number.isInteger(p.seatIndex)&&['ticketApproach','ticketProcessing','toChair','waiting','validateApproach','validateProcessing'].includes(p.stage)).map(p=>p.seatIndex));}
 function processQueues(dt){
  // Duas filas físicas independentes: até cinco passageiros por guichê.
- const activeQueues=Math.min(2,staffCount());
+ const activeQueues=Math.min(3,staffCount());
  const street=passengers.filter(p=>p.stage==='streetQueue').sort((a,b)=>a.id-b.id);
  street.forEach((p,i)=>{const x=165+i*22,y=640;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
  const queueCounts=Array(activeQueues).fill(0);
@@ -105,7 +105,7 @@ function processQueues(dt){
    }else{
     // Não declarar a fila vazia enquanto houver passageiros a caminho dela.
     const pendingForWorker=passengers.some(p=>p.queueIndex===worker&&['enteringPort','ticketQueue','ticketApproach','ticketProcessing'].includes(p.stage));
-    if(!pendingForWorker){ticketSignal='fila vazia';ticketTurn=1-worker;}
+    if(!pendingForWorker){ticketSignal='fila vazia';ticketTurn=(worker+1)%activeQueues;}
    }
   }else{ticketTurn=0;}
  }
@@ -115,7 +115,7 @@ function processQueues(dt){
   if(p.serviceTime>=1.5){
    p.serviceTime=0;money+=15;ticketsSold++;delete p.ticketWorker;
    const pos=seatPosition(p.seatIndex);sendTo(p,pos.x,pos.y,'toChair');
-   ticketSignal='venda concluída';ticketTurn=1-(Number.isInteger(p.queueIndex)?p.queueIndex:0);
+   ticketSignal='venda concluída';ticketTurn=((Number.isInteger(p.queueIndex)?p.queueIndex:0)+1)%activeQueues;
   }
  });
  passengers.filter(p=>p.stage==='toChair'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='waiting';p.waitTimer=0;});
