@@ -78,20 +78,18 @@ function processQueues(dt){
  const line=passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id);
  const queueSlots=Array(staffCount()).fill(0);
  line.forEach(p=>{const q=Math.max(0,Math.min(staffCount()-1,Number.isInteger(p.queueIndex)?p.queueIndex:0));p.queueIndex=q;const slot=queueSlots[q]++;if(p.queueSlot!==slot||!p.target){p.queueSlot=slot;sendTo(p,120+q*155,350+slot*32,'ticketQueue');}});
- // Modelo original de atendimento: uma fila FIFO compartilhada alimenta todos os atendentes livres.
- // Cada atendente recebe o próximo passageiro disponível; as cadeiras são reservadas antes da venda.
+ // Cada atendente chama exclusivamente passageiros da sua própria fila.
+ // As cadeiras são reservadas antes da venda para impedir que dois balcões ocupem a mesma.
  const busyWorkers=new Set(passengers.filter(p=>['ticketApproach','ticketProcessing'].includes(p.stage)).map(p=>p.ticketWorker).filter(Number.isInteger));
  const seats=reservedSeats();
- const waitingLine=passengers.filter(p=>p.stage==='ticketQueue'&&!Number.isInteger(p.ticketWorker)).sort((a,b)=>a.id-b.id);
  for(let w=0;w<staffCount();w++){
   if(busyWorkers.has(w))continue;
   let free=-1;
   for(let i=0;i<chairCount();i++){if(!seats.has(i)){free=i;break;}}
-  if(free<0)break;
-  const p=waitingLine.shift();
-  if(!p)break;
+  if(free<0)continue;
+  const p=passengers.filter(p=>p.stage==='ticketQueue'&&p.queueIndex===w&&!Number.isInteger(p.ticketWorker)).sort((a,b)=>a.id-b.id)[0];
+  if(!p)continue;
   p.ticketWorker=w;p.seatIndex=free;seats.add(free);delete p.queueSlot;
-  p.queueIndex=w;
   sendTo(p,120+w*155,325,'ticketApproach');
   busyWorkers.add(w);
  }
