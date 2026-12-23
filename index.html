@@ -62,11 +62,12 @@ function log(msg){$('log').innerHTML='<strong>Diário do porto</strong><br>'+msg
 function addPassenger(stage='streetQueue',queueIndex=0){if(passengers.length+boats.reduce((n,b)=>n+b.passengers.length,0)>=45)return;passengers.push({id:nextId++,stage,queueIndex,x:stage==='ticketQueue'?120+queueIndex*155:1160,y:stage==='ticketQueue'?350:640,target:null,color:colors[Math.floor(Math.random()*colors.length)],waitTimer:0});}
 function sendTo(p,x,y,stage){p.target={x:x,y:y};p.stage=stage;}
 function nearTarget(p){return p.target&&Math.hypot(p.x-p.target.x,p.y-p.target.y)<3;}
+function ticketDeskX(i){const count=staffCount();return count<=3?120+i*155:120+i*405/(count-1);}
 function seatPosition(i){return {x:700+(i%5)*82,y:485+Math.floor(i/5)*58};}
 function reservedSeats(){return new Set(passengers.filter(p=>Number.isInteger(p.seatIndex)&&['ticketApproach','ticketProcessing','toChair','waiting','validateApproach','validateProcessing'].includes(p.stage)).map(p=>p.seatIndex));}
 function processQueues(dt){
  // Duas filas físicas independentes: até cinco passageiros por guichê.
- const activeQueues=Math.min(3,staffCount());
+ const activeQueues=staffCount();
  const street=passengers.filter(p=>p.stage==='streetQueue').sort((a,b)=>a.id-b.id);
  street.forEach((p,i)=>{const x=165+i*22,y=640;if(!p.target||p.streetSlot!==i){p.streetSlot=i;sendTo(p,x,y,'streetQueue');}});
  const queueCounts=Array(activeQueues).fill(0);
@@ -84,7 +85,7 @@ function processQueues(dt){
  passengers.filter(p=>p.stage==='ticketQueue').sort((a,b)=>a.id-b.id).forEach(p=>{
   const q=Math.max(0,Math.min(activeQueues-1,p.queueIndex));
   const slot=queueSlots[q]++;
-  if(p.queueSlot!==slot||!p.target){p.queueSlot=slot;sendTo(p,120+q*155,350+slot*32,'ticketQueue');}
+  if(p.queueSlot!==slot||!p.target){p.queueSlot=slot;sendTo(p,ticketDeskX(q),350+slot*32,'ticketQueue');}
  });
  // Protocolo de sinal alternado: um guichê trabalha por vez e passa o sinal ao outro
  // após concluir a venda ou informar que sua fila está vazia.
@@ -100,7 +101,7 @@ function processQueues(dt){
     for(let i=0;i<chairCount();i++)if(!seats.has(i)){free=i;break;}
     if(free>=0){
      next.ticketWorker=worker;next.seatIndex=free;delete next.queueSlot;
-     sendTo(next,120+worker*155,325,'ticketApproach');
+     sendTo(next,ticketDeskX(worker),325,'ticketApproach');
     }
    }else{
     // Não declarar a fila vazia enquanto houver passageiros a caminho dela.
@@ -152,8 +153,8 @@ function draw(){
  $('money').textContent=money;$('day').textContent='Viagem '+trip;$('waiting').textContent=passengers.length;$('onboard').textContent=onboard;$('total').textContent=transported;$('income').textContent='R$ '+(ticketsSold*15);
  $('streetLabel').textContent='';
  const chairs=$('chairs');chairs.replaceChildren();for(let i=0;i<chairCount();i++){const pos=seatPosition(i);chairs.appendChild(svgEl('rect',{x:pos.x-15,y:pos.y-12,width:30,height:24,rx:5,class:'chair'}));chairs.appendChild(svgEl('rect',{x:pos.x-11,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));chairs.appendChild(svgEl('rect',{x:pos.x+6,y:pos.y+10,width:5,height:8,fill:'#a8c3d1'}));}
- const counters=$('ticketCounters');counters.replaceChildren();for(let i=0;i<staffCount();i++){const x=70+i*155;counters.appendChild(svgEl('rect',{x,y:260,width:100,height:62,rx:8,class:'counter'}));counters.appendChild(svgEl('rect',{x:x+5,y:253,width:90,height:12,rx:5,class:'counter-top'}));}
-  const staff=$('ticketStaff');staff.replaceChildren();for(let i=0;i<staffCount();i++)staff.appendChild(svgEl('circle',{cx:120+i*155,cy:285,r:9,fill:'#70c4e8',class:'staff'}));
+ const counters=$('ticketCounters');counters.replaceChildren();const deskGap=staffCount()>1?405/(staffCount()-1):155;const deskWidth=Math.min(100,Math.max(42,deskGap-18));for(let i=0;i<staffCount();i++){const center=ticketDeskX(i),x=center-deskWidth/2;counters.appendChild(svgEl('rect',{x,y:260,width:deskWidth,height:62,rx:8,class:'counter'}));counters.appendChild(svgEl('rect',{x:x+5,y:253,width:Math.max(30,deskWidth-10),height:12,rx:5,class:'counter-top'}));}
+  const staff=$('ticketStaff');staff.replaceChildren();for(let i=0;i<staffCount();i++)staff.appendChild(svgEl('circle',{cx:ticketDeskX(i),cy:285,r:9,fill:'#70c4e8',class:'staff'}));
  const validators=$('validationStaff');if(validators){validators.replaceChildren();for(let i=0;i<validationStaffCount();i++)validators.appendChild(svgEl('circle',{cx:850+i*50,cy:273,r:9,fill:'#70c4e8',class:'staff'}));}
  const boatGroup=$('boats');boatGroup.replaceChildren();boats.forEach((b,i)=>{if(b.departing)return;const x=230+i*155,y=75;const g=svgEl('g',{});g.appendChild(svgEl('path',{d:'M'+x+' '+y+' q48 -20 96 0 l-12 48 q-36 24 -72 0Z',class:'boat-hull'}));g.appendChild(svgEl('rect',{x:x+30,y:y-8,width:38,height:28,rx:5,class:'boat-deck'}));boatGroup.appendChild(g);});
  const pg=$('passengers');pg.replaceChildren();passengers.forEach(p=>pg.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:8,fill:p.color,class:'person'})));boats.forEach((b,i)=>{if(b.departing)return;b.passengers.forEach((p,j)=>pg.appendChild(svgEl('circle',{cx:230+i*155+(j%3)*20+25,cy:100+Math.floor(j/3)*17,r:6,fill:p.color,class:'person'})));});
