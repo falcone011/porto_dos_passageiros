@@ -125,6 +125,7 @@ function processQueues(dt){
  const busyValidators=new Set(activeValidators.map(p=>p.validationWorker).filter(Number.isInteger));
  for(let w=0;w<validationStaffCount();w++){
   if(busyValidators.has(w))continue;
+  if(!boats.some(b=>!b.departing))break;
   const next=passengers.filter(p=>p.stage==='waiting'&&p.waitTimer>=3).sort((a,b)=>a.id-b.id)[0];
   if(!next)break;
   next.seatIndex=null;next.validationWorker=w;sendTo(next,850+w*50,380,'validateApproach');busyValidators.add(w);
@@ -134,7 +135,7 @@ function processQueues(dt){
  passengers.filter(p=>p.stage==='validateProcessing').forEach(p=>{p.serviceTime+=dt;if(p.serviceTime>=2){p.serviceTime=0;p.validated=true;delete p.validationWorker;sendTo(p,600,170,'toBoat');}});
  passengers.filter(p=>p.stage==='toBoat'&&nearTarget(p)).forEach(p=>{p.target=null;p.stage='readyBoard';});
  const ready=passengers.filter(p=>p.stage==='readyBoard').sort((a,b)=>a.id-b.id);
- ready.forEach(p=>{const boat=boats.find(b=>!b.departing&&b.passengers.length<boatCapacity());if(!boat)return;boat.passengers.push(p);passengers=passengers.filter(q=>q.id!==p.id);if(boat.passengers.length>=boatCapacity()){boat.departing=true;boat.returnTimer=8;transported+=boat.passengers.length;trip++;log('Um barco partiu com '+boat.passengers.length+' passageiros. Ele retornará em alguns instantes.');}});
+ ready.forEach(p=>{const boat=boats.find(b=>!b.departing&&b.passengers.length<boatCapacity());if(!boat)return;boat.passengers.push(p);passengers=passengers.filter(q=>q.id!==p.id);if(boat.passengers.length>=boatCapacity()){boat.departing=true;boat.returnTimer=10;transported+=boat.passengers.length;trip++;log('Um barco partiu com '+boat.passengers.length+' passageiros. Ele retornará em alguns instantes.');}});
  boats.forEach(b=>{if(b.departing){b.returnTimer-=dt;if(b.returnTimer<=0){b.departing=false;b.passengers=[];log('Um barco retornou ao porto e está pronto para embarcar.');}}});
 }
 function update(dt){
